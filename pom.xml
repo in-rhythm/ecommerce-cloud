@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        groupId:     组织/公司标识，一般用域名倒写
+        artifactId:  项目唯一标识
+        version:     项目版本号
+        packaging:   pom表示这是一个父工程，不写业务代码
+                     只负责：1.管理子模块  2.统一管理依赖版本
+    -->
+    <groupId>com.ecommerce</groupId>
+    <artifactId>ecommerce-cloud</artifactId>
+    <version>1.0.0</version>
+    <!-- 注意：packaging是pom，不是jar -->
+    <packaging>pom</packaging>
+    <name>E-Commerce Cloud</name>
+
+    <!--
+        parent标签：继承Spring Boot官方提供的父工程
+        作用：统一管理Spring Boot所有官方starter的版本号
+        继承之后，你引入spring-boot-starter-web等依赖时
+        就不需要写<version>标签了，版本由父工程决定
+
+        比如：
+        你不写版本号 → 自动用3.2.5
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.5</version>
+        <relativePath/>  <!-- 从Maven仓库查找，不从本地路径查找 -->
+    </parent>
+
+    <!--
+        properties：定义全局变量
+        下面可以用 ${变量名} 引用
+        把所有版本号集中在这里，方便统一管理和升级
+    -->
+    <properties>
+        <!-- Java版本 -->
+        <java.version>17</java.version>
+
+        <!--
+            Spring Cloud版本号
+            注意：Spring Cloud版本和Spring Boot版本有对应关系
+            2023.0.x → Spring Boot 3.2.x
+            2022.0.x → Spring Boot 3.1.x
+            2021.0.x → Spring Boot 2.6.x/2.7.x
+            选错了会启动报错！
+        -->
+        <spring-cloud.version>2023.0.1</spring-cloud.version>
+
+        <!--
+            Spring Cloud Alibaba版本号
+            包含了Nacos、Sentinel、Seata等Alibaba组件的版本
+            同样要和Spring Cloud版本对应
+        -->
+        <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
+
+        <lombok.version>1.18.36</lombok.version>
+
+        <mybatis-plus.version>3.5.5</mybatis-plus.version>
+
+        <hutool.version>5.8.27</hutool.version>
+
+        <seata.version>1.7.0</seata.version>
+
+        <commons-pool2.version>2.12.0</commons-pool2.version>
+
+    </properties>
+
+    <!--
+        dependencyManagement：只声明依赖的版本号，不真正引入依赖
+        和dependencies的区别：
+        - dependencyManagement：定义版本规则，子模块要用时才引入
+        - dependencies：直接引入，所有子模块都会继承
+
+        为什么用dependencyManagement？
+        - 子模块按需引入，不需要的不会打包进去
+        - 版本号在父工程统一管理，子模块不写版本号
+    -->
+    <dependencyManagement>
+        <dependencies>
+            <!--
+                Spring Cloud的BOM（Bill of Materials，物料清单）
+                type=pom, scope=import：把这个pom的dependencyManagement合并进来
+                效果：子模块引入Spring Cloud组件时不需要写版本号
+            -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!--
+                Spring Cloud Alibaba的BOM
+                包含：Nacos、Sentinel、Seata等
+            -->
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>${lombok.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+
+            <!-- Hutool 工具类 -->
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-all</artifactId>
+                <version>${hutool.version}</version>
+            </dependency>
+
+            <!-- ★ 新增：强制 Seata 1.7.0 -->
+            <dependency>
+                <groupId>io.seata</groupId>
+                <artifactId>seata-all</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.seata</groupId>
+                <artifactId>seata-spring-boot-starter</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+
+        </dependencies>
+    </dependencyManagement>
+
+    <!--
+        modules：声明子模块列表
+        IDEA会根据这个列表自动加载子模块
+        目前只有一个，后面会逐步增加
+    -->
+    <modules>
+        <module>ecommerce-common</module>
+        <module>ecommerce-user</module>
+        <module>ecommerce-product</module>
+        <module>ecommerce-order</module>
+        <module>ecommerce-gateway</module>
+
+        <!-- 后续添加
+        <module>ecommerce-common</module>
+        <module>ecommerce-product</module>
+        <module>ecommerce-order</module>
+        <module>ecommerce-gateway</module>
+        -->
+    </modules>
+</project>

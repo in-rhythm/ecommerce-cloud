@@ -1,0 +1,77 @@
+# ==================== 第一部分：服务器配置 ====================
+server:
+  # 当前服务运行的端口号
+  # 每个微服务必须用不同的端口，否则启动时会冲突
+  # 用户服务:8081, 商品服务:8082, 订单服务:8083, 网关:8080
+  port: 8081
+
+# ==================== 第二部分：Spring配置 ====================
+spring:
+  # ★★★ application.name：微服务中最重要的配置之一 ★★★
+  # 这是当前服务在注册中心里的名字，相当于身份证上的名字
+  # 命名规范：小写字母 + 连字符，见名知意
+  # 作用：
+  #   1. Nacos用这个名字来标识你的服务
+  #   2. 其他服务通过这个名字来找到你（后面Feign调用就靠它）
+  #   3. 同一个名字的多个实例被认为是同一个服务的不同副本
+  application:
+    name: ecommerce-user
+
+  # ★ 数据源配置
+  datasource:
+    url: jdbc:mysql://localhost:3307/ecommerce_user?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: root123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # ==================== cloud配置 ====================
+  cloud:
+    nacos:
+      # ===== discovery：服务发现相关配置 =====
+      discovery:
+        # ★★★ server-addr：Nacos服务器地址 ★★★
+        # 告诉当前服务："Nacos注册中心在哪里"
+        # 格式：IP:端口
+        # 127.0.0.1 = 本机（Nacos装在本机Docker中）
+        # 8848 = Nacos的默认端口
+        server-addr: 127.0.0.1:8848
+
+        # namespace：命名空间ID
+        # 用于隔离不同环境（开发环境/测试环境/生产环境）
+        # public是默认命名空间，ID为空字符串
+        # 后面学到多环境时会详细讲
+        namespace: public
+
+        # group：分组
+        # 同一个namespace下可以再分组
+        # DEFAULT_GROUP是默认分组，一般不用改
+        group: DEFAULT_GROUP
+
+# ★ MyBatis-Plus配置
+mybatis-plus:
+  configuration:
+    # 下划线转驼峰：数据库字段 create_time → Java属性 createTime
+    map-underscore-to-camel-case: true
+    # 打印SQL日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      # 主键自增策略
+      id-type: auto
+
+# ★ Seata配置
+seata:
+  tx-service-group: default_tx_group
+  service:
+    vgroup-mapping:
+      default_tx_group: default
+    grouplist:
+      default: 127.0.0.1:8091
+    disable-global-transaction: false
+  registry:
+    type: file
+  config:
+    type: file
+logging:
+  level:
+    com.ecommerce: debug

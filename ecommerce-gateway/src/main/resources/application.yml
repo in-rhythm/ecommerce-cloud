@@ -1,0 +1,64 @@
+# ==================== 服务器配置 ====================
+server:
+  port: 8080  # 网关统一入口端口
+  # 前端只需要知道这一个端口！
+
+# ==================== Spring配置 ====================
+spring:
+  application:
+    name: ecommerce-gateway  # 网关也是一个服务，也要注册到Nacos
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        namespace: public
+        group: DEFAULT_GROUP
+
+    # ==================== ★★★ 网关核心配置 ★★★ ====================
+    gateway:
+      # discovery.locator：启用服务发现自动路由（可选功能）
+      discovery:
+        locator:
+          # enabled: true：开启自动根据服务名创建路由
+          # 效果：访问 /ecommerce-user/api/user/1 自动转发到 ecommerce-user 服务
+          # 但更推荐手动配置routes，更可控
+          enabled: true
+          # lower-case-service-id: true：服务名转小写
+          # 因为Nacos中服务名是小写的
+          lower-case-service-id: true
+
+      # ===== routes：手动配置的路由规则 =====
+      routes:
+        # ---------- 路由1：用户服务 ----------
+        - id: user-service-route        # 路由ID，唯一标识
+          # uri：目标服务地址
+          #   lb:// 前缀：使用LoadBalancer做负载均衡
+          #   ecommerce-user：目标服务在Nacos中注册的名字
+          uri: lb://ecommerce-user
+          # predicates：断言，匹配条件
+          predicates:
+            # Path：路径匹配
+            # /api/user/**：所有以 /api/user/ 开头的请求
+            # ** 是通配符，匹配任意多层路径
+            # 比如 /api/user/1、/api/user/hello、/api/user/info/123 都匹配
+            - Path=/api/user/**
+          # filters：过滤器（这里暂时不加，后面会加鉴权过滤器）
+
+        # ---------- 路由2：商品服务 ----------
+        - id: product-service-route
+          uri: lb://ecommerce-product
+          predicates:
+            - Path=/api/product/**
+
+        # ---------- 路由3：订单服务 ----------
+        - id: order-service-route
+          uri: lb://ecommerce-order
+          predicates:
+            - Path=/api/order/**
+
+# ===== 日志配置 =====
+logging:
+  level:
+    # 网关日志设为debug，可以看到路由匹配的详细信息
+    org.springframework.cloud.gateway: debug

@@ -1,0 +1,109 @@
+# docker-compose的版本号，3.8是目前常用的稳定版本
+version: '3.8'
+
+# services下面定义我们要运行的所有容器
+services:
+
+  # 定义一个叫nacos的服务
+  nacos:
+    # 使用的镜像，相当于从"应用商店"下载nacos的2.4.0版本
+    image: nacos/nacos-server:v2.4.0
+
+    # 容器启动后的名字，方便我们管理
+    container_name: nacos
+
+    # 环境变量，相当于给nacos传启动参数
+    environment:
+      # standalone = 单机模式。学习阶段用单机就够了
+      # 生产环境要用cluster（集群模式），部署多个Nacos保证高可用
+      - MODE=standalone
+      # 使用hostname来标识，避免网络问题
+      - PREFER_HOST_MODE=hostname
+
+    # 端口映射 "主机端口:容器内部端口"
+    ports:
+      # 8848是Nacos的Web控制台端口，浏览器访问用
+      - "8848:8848"
+      # 9848是gRPC通信端口，服务与Nacos之间通信用
+      # Spring Boot 3.x + Nacos 2.x需要这个端口
+      - "9848:9848"
+
+    # 如果容器挂了，自动重启
+    restart: always
+
+  # ==================== ★ 新增：MySQL ★ ====================
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      TZ: Asia/Shanghai
+    ports:
+      - "3307:3306"
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      # 将MySQL数据存到宿主机，防止容器删除后数据丢失
+      - mysql_data:/var/lib/mysql
+    restart: always
+
+  # ==================== ★ 新增：Seata Server ★ ====================
+  seata:
+    image: seataio/seata-server:1.7.0
+    container_name: seata
+    ports:
+      - "7091:7091"
+      - "8091:8091"
+    environment:
+      # ★ 关键：指定 Seata Server 的 IP（容器名）
+      - SEATA_IP=seata
+      # ★ 关键：指定注册中心类型为 Nacos
+      - SEATA_REGISTRY_TYPE=nacos
+      # ★ 关键：Nacos 地址
+      - SEATA_REGISTRY_NACOS_SERVER-ADDR=nacos:8848
+      # ★ 关键：Nacos 命名空间
+      - SEATA_REGISTRY_NACOS_NAMESPACE=public
+      # ★ 关键：Seata 在 Nacos 中的应用名
+      - SEATA_REGISTRY_NACOS_APPLICATION=seata-server
+      # ★ 关键：Seata 服务端口
+      - SEATA_PORT=8091
+      # 存储模式：file（学习用），生产用 db
+      - SEATA_STORE_MODE=file
+    restart: always
+
+  redis:
+    image: redis:7.0
+    container_name: redis
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass redis123
+    restart: always
+
+  # RocketMQ 路由中心
+  rocketmq-namesrv:
+    image: apache/rocketmq:4.9.6
+    container_name: rocketmq-namesrv
+    ports:
+      - "9876:9876"
+    command: sh mqnamesrv
+    restart: always
+
+  rocketmq-broker:
+    image: apache/rocketmq:4.9.6
+    container_name: rocketmq-broker
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+    environment:
+      - NAMESRV_ADDR=rocketmq-namesrv:9876
+    command: sh mqbroker -n rocketmq-namesrv:9876 -c /home/rocketmq/rocketmq-4.9.6/conf/broker.conf
+    volumes:
+      - ./rocketmq-config/broker.conf:/home/rocketmq/rocketmq-4.9.6/conf/broker.conf
+    depends_on:
+      - rocketmq-namesrv
+    restart: always
+
+
+# volumes：定义数据卷
+volumes:
+  mysql_data:
+
